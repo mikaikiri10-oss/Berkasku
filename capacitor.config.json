@@ -1,0 +1,14 @@
+{
+  "appId": "com.mypersonal.offline",
+  "appName": "MyPersonal",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": false,
+    "backgroundColor": "#F1F7F6",
+    "captureInput": true,
+    "webContentsDebuggingEnabled": false
+  }
+}

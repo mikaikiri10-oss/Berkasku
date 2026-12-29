@@ -1,0 +1,87 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --color-mint-50: #F1F7F6;
+  --color-mint-100: #E3F2EF;
+  --color-mint-200: #C5E8E1;
+  --color-mint-300: #99DAD0;
+  --color-teal-500: #14B8A6;
+  --color-teal-600: #0D9488;
+  --color-teal-700: #0F766E;
+  --color-teal-800: #115E59;
+  --color-ink-900: #102A28;
+  --color-ink-600: #4A6663;
+  --color-ink-400: #7B9693;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: #F1F7F6;
+    color: #102A28;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    background-color: #F1F7F6;
+  }
+}
+
+/* Soft Neumorphism Surfaces (single-elevation discipline) */
+.neu-card {
+  background-color: #FFFFFF;
+  border-radius: 1.5rem;
+  box-shadow:
+    8px 8px 20px rgba(15, 118, 110, 0.065),
+    -6px -6px 16px rgba(255, 255, 255, 0.9);
+}
+
+.neu-surface-mint {
+  background-color: #E7F5F2;
+  border-radius: 1.25rem;
+  box-shadow:
+    inset 2px 2px 6px rgba(15, 118, 110, 0.06),
+    inset -2px -2px 6px rgba(255, 255, 255, 0.85);
+}
+
+.neu-key {
+  background-color: #FFFFFF;
+  box-shadow:
+    5px 5px 12px rgba(15, 118, 110, 0.08),
+    -5px -5px 12px rgba(255, 255, 255, 0.95);
+  transition: transform 140ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 140ms ease;
+}
+
+.neu-key:active {
+  transform: scale(0.95);
+  box-shadow:
+    inset 3px 3px 7px rgba(15, 118, 110, 0.1),
+    inset -3px -3px 7px rgba(255, 255, 255, 0.9);
+}
+
+.hero-teal-card {
+  background: linear-gradient(135deg, #0F766E 0%, #0D9488 55%, #2DD4BF 100%);
+  box-shadow:
+    0 14px 28px -8px rgba(13, 148, 136, 0.32),
+    -4px -4px 14px rgba(255, 255, 255, 0.6);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.pb-safe {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

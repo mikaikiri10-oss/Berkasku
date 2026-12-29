@@ -1,0 +1,139 @@
+name: Build Android APK (MyPersonal)
+
+on:
+  push:
+    branches:
+      - main
+      - master
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-android-apk:
+    name: Build & Sign MyPersonal APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      - name: Setup Java 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Accept Android SDK Licenses
+        run: yes | sdkmanager --licenses >/dev/null || true
+
+      - name: Install npm dependencies
+        run: npm ci || npm install
+
+      - name: Build web bundle (dist)
+        run: npm run build
+
+      - name: Generate & sync Capacitor Android project
+        run: |
+          if [ ! -d "android" ]; then
+            npx cap add android
+          fi
+          node scripts/prepare-android-project.mjs
+          npx cap sync android
+
+      - name: Cache Gradle dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-gradle-${{ hashFiles('android/**/*.gradle*', 'android/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: |
+            ${{ runner.os }}-gradle-
+
+      - name: Build Android Release APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon
+
+      - name: Align & Sign APK
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -e
+          BUILD_TOOLS_DIR=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
+          UNSIGNED_APK="android/app/build/outputs/apk/release/app-release-unsigned.apk"
+          if [ ! -f "$UNSIGNED_APK" ]; then
+            UNSIGNED_APK=$(find android/app/build/outputs/apk/release -name "*.apk" | head -n 1)
+          fi
+
+          mkdir -p release-output
+          ALIGNED_APK="release-output/MyPersonal-aligned.apk"
+          SIGNED_APK="release-output/MyPersonal-release.apk"
+
+          "$BUILD_TOOLS_DIR/zipalign" -v -p 4 "$UNSIGNED_APK" "$ALIGNED_APK"
+
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ]; then
+            echo "$KEYSTORE_BASE64" | base64 --decode > release-keystore.jks
+            PASS_KS="$KEYSTORE_PASSWORD"
+            ALIAS_KS="$KEY_ALIAS"
+            PASS_KEY="${KEY_PASSWORD:-$KEYSTORE_PASSWORD}"
+            echo "Menandatangani APK menggunakan keystore dari GitHub Secrets."
+          else
+            PASS_KS="mypersonal_offline_keystore"
+            ALIAS_KS="mypersonal"
+            PASS_KEY="mypersonal_offline_keystore"
+            keytool -genkeypair -v \
+              -keystore release-keystore.jks \
+              -storetype PKCS12 \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -alias "$ALIAS_KS" \
+              -storepass "$PASS_KS" \
+              -keypass "$PASS_KEY" \
+              -dname "CN=MyPersonal, OU=Offline, O=MyPersonal, L=Jakarta, S=DKI Jakarta, C=ID"
+            echo "Menandatangani APK menggunakan keystore otomatis siap pasang."
+          fi
+
+          "$BUILD_TOOLS_DIR/apksigner" sign \
+            --ks release-keystore.jks \
+            --ks-key-alias "$ALIAS_KS" \
+            --ks-pass "pass:$PASS_KS" \
+            --key-pass "pass:$PASS_KEY" \
+            --out "$SIGNED_APK" \
+            "$ALIGNED_APK"
+
+          "$BUILD_TOOLS_DIR/apksigner" verify --verbose "$SIGNED_APK"
+          rm -f release-keystore.jks "$ALIGNED_APK"
+          ls -lh "$SIGNED_APK"
+
+      - name: Upload MyPersonal-release.apk Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: MyPersonal-Android-APK
+          path: release-output/MyPersonal-release.apk
+          retention-days: 30
+
+      - name: Publish GitHub Release on Tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: release-output/MyPersonal-release.apk
+          generate_release_notes: true

@@ -1,0 +1,6 @@
+{
+  "name": "MyPersonal",
+  "description": "Aplikasi pengelolaan keuangan dan dokumen pribadi 100% offline dengan keamanan PIN, pengingat kedaluwarsa otomatis, serta backup lokal terenkripsi.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
